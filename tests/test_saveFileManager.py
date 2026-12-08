@@ -793,6 +793,70 @@ def test_migrate_old_save_files_every_slot_taken_moves_nothing():
         shutil.rmtree(temp_dir)
 
 
+def test_migrate_old_save_files_move_failure_keeps_the_old_save():
+    """A move that fails (a read-only or full disk) is reported as no
+    migration, and the pre-slot save stays where it was, unchanged."""
+    temp_dir = tempfile.mkdtemp()
+    try:
+        # prepare
+        manager = SaveFileManager(temp_dir)
+        with open(os.path.join(temp_dir, "player.json"), "w") as f:
+            json.dump({"money": 4321}, f)
+
+        # call
+        with patch(
+            "src.saveFileManager.shutil.move", side_effect=OSError("disk full")
+        ), patch("src.saveFileManager.syncBrowserSaves") as sync:
+            result = manager.migrate_old_save_files()
+
+        # check
+        assert result is False
+        sync.assert_not_called()
+        with open(os.path.join(temp_dir, "player.json")) as f:
+            assert json.load(f)["money"] == 4321
+        assert not os.path.exists(os.path.join(temp_dir, "slot_1", "player.json"))
+    finally:
+        shutil.rmtree(temp_dir)
+
+
+def test_migrate_old_save_files_move_failure_partway_leaves_the_rest_behind():
+    """Characterizes current behavior: the files are moved one at a time, so a
+    failure after player.json has gone leaves it in the slot and the later
+    files at the top of the save directory, and the migration reports False."""
+    temp_dir = tempfile.mkdtemp()
+    try:
+        # prepare
+        manager = SaveFileManager(temp_dir)
+        with open(os.path.join(temp_dir, "player.json"), "w") as f:
+            json.dump({"money": 4321}, f)
+        with open(os.path.join(temp_dir, "stats.json"), "w") as f:
+            json.dump({"totalFishCaught": 87}, f)
+        realMove = shutil.move
+
+        def failAfterPlayer(source, target):
+            if os.path.basename(source) != "player.json":
+                raise OSError("disk full")
+            return realMove(source, target)
+
+        # call
+        with patch(
+            "src.saveFileManager.shutil.move", side_effect=failAfterPlayer
+        ), patch("src.saveFileManager.syncBrowserSaves") as sync:
+            result = manager.migrate_old_save_files()
+
+        # check
+        assert result is False
+        sync.assert_not_called()
+        with open(os.path.join(temp_dir, "slot_1", "player.json")) as f:
+            assert json.load(f)["money"] == 4321
+        assert not os.path.exists(os.path.join(temp_dir, "player.json"))
+        with open(os.path.join(temp_dir, "stats.json")) as f:
+            assert json.load(f)["totalFishCaught"] == 87
+        assert not os.path.exists(os.path.join(temp_dir, "slot_1", "stats.json"))
+    finally:
+        shutil.rmtree(temp_dir)
+
+
 def test_integration_create_save_and_delete():
     """Integration test: create multiple saves and delete one"""
     temp_dir = tempfile.mkdtemp()
