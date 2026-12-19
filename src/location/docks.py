@@ -674,6 +674,12 @@ class Docks:
         if boat is None:
             return
         crew = list(boat["crew"])
+        # Unnamed legacy hands come ashore on wages too, so they're counted
+        # beside the names.
+        if boat["hands"] > 0:
+            crew.append(
+                "%d unnamed hand%s" % (boat["hands"], "s" if boat["hands"] != 1 else "")
+            )
         value = boats.sellBoat(self.player, boat["id"])
         self.currentPrompt.text = "You sold %s for $%d." % (boat["name"], value)
         if crew:
@@ -709,10 +715,22 @@ class Docks:
         villager = available[choice - 1]
         if boats.hireWorker(self.player, villager["name"]):
             self.stats.totalWorkersHired += 1
-            self.currentPrompt.text = (
-                "You hired %s. Assign them to a boat to put them to work - "
-                "they draw wages either way." % villager["name"]
-            )
+            # hireWorker puts a new hand straight aboard the first boat with
+            # room, so say where they went rather than sending the player off
+            # to do it again.
+            boat = boats.boatFor(self.player, villager["name"])
+            if boat is not None:
+                self.currentPrompt.text = (
+                    "You hired %s, who went straight aboard %s. Use Assign Crew "
+                    "to a Boat to move them." % (villager["name"], boat["name"])
+                )
+            else:
+                # Only a save with more hands aboard than it has hired gets
+                # here: the payroll has room but every berth is taken.
+                self.currentPrompt.text = (
+                    "You hired %s. Assign them to a boat to put them to work - "
+                    "they draw wages either way." % villager["name"]
+                )
         else:
             self.currentPrompt.text = (
                 "There's no free berth in the fleet for another hand. Buy "

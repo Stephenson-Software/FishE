@@ -782,6 +782,44 @@ def test_manageFleet_hire_puts_the_villager_straight_to_work():
     assert docksInstance.stats.totalWorkersHired == 1
 
 
+def test_hireVillager_names_the_boat_the_new_hand_went_aboard():
+    # prepare - the first boat is full, so the hire lands on the second
+    docksInstance = createDocks()
+    first = boats.addBoat(docksInstance.player, 1, name="Salty Dawn")
+    boats.addBoat(docksInstance.player, 1, name="Marauder")
+    for _ in range(boats.maxCrew(first)):
+        boats.hireWorker(docksInstance.player)
+    docksInstance.userInterface.showOptions = MagicMock(
+        side_effect=fleetChooser("Marta Kell")
+    )
+
+    # call
+    docksInstance._hireVillager()
+
+    # check - already at work, so the player isn't told to assign them
+    assert docksInstance.currentPrompt.text == (
+        "You hired Marta Kell, who went straight aboard Marauder. Use Assign "
+        "Crew to a Boat to move them."
+    )
+
+
+def test_hireVillager_without_a_free_berth_says_to_assign_them():
+    # prepare - a save with more hands aboard than it has on the payroll
+    docksInstance = createDocks()
+    boat = boats.addBoat(docksInstance.player, 1)
+    boat["hands"] = boats.maxCrew(boat)
+    docksInstance.userInterface.showOptions = MagicMock(
+        side_effect=fleetChooser("Marta Kell")
+    )
+
+    # call
+    docksInstance._hireVillager()
+
+    # check - hired, but nowhere to put them yet
+    assert docksInstance.player.hiredWorkers == ["Marta Kell"]
+    assert "Assign them to a boat" in docksInstance.currentPrompt.text
+
+
 def test_manageFleet_hire_capacity_is_the_whole_fleet():
     # prepare - two Rowboats, so the cap is both boats' berths together
     docksInstance = createDocks()
@@ -867,6 +905,35 @@ def test_manageFleet_sell_boat_returns_her_crew_to_the_payroll():
     assert docksInstance.player.money == business.tierInfo(2)["resaleValue"]
     assert docksInstance.player.boats == []
     assert docksInstance.player.hiredWorkers == ["Marta Kell"]
+    assert "still on the payroll" in docksInstance.currentPrompt.text
+
+
+@pytest.mark.parametrize(
+    "named, unnamed, expected",
+    [
+        ([], 1, " 1 unnamed hand came ashore"),
+        ([], 2, " 2 unnamed hands came ashore"),
+        (["Marta Kell"], 1, " Marta Kell and 1 unnamed hand came ashore"),
+    ],
+)
+def test_sellBoat_counts_unnamed_hands_coming_ashore(named, unnamed, expected):
+    # prepare - a Trawler worked by unnamed hands from an older save
+    docksInstance = createDocks()
+    boats.addBoat(docksInstance.player, 2)
+    for name in named:
+        boats.hireWorker(docksInstance.player, name)
+    for _ in range(unnamed):
+        boats.hireWorker(docksInstance.player)
+    docksInstance.userInterface.showOptions = MagicMock(
+        side_effect=fleetChooser("Unnamed")
+    )
+
+    # call
+    docksInstance._sellBoat()
+
+    # check - they're still hired, and the player is told so
+    assert docksInstance.player.workers == len(named) + unnamed
+    assert expected in docksInstance.currentPrompt.text
     assert "still on the payroll" in docksInstance.currentPrompt.text
 
 

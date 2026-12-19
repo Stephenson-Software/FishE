@@ -570,9 +570,15 @@ def describeDay(summary):
             "%s was lost off %s. Word reached the village at dawn." % (lost, name)
         )
     if summary["quitNames"]:
-        lines.append(
-            "%s walked off over unpaid wages." % ", ".join(summary["quitNames"])
-        )
+        # Unnamed legacy hands are counted beside the names, so a mixed walkout
+        # isn't reported as only the villagers leaving.
+        quitters = list(summary["quitNames"])
+        unnamed = summary["quit"] - len(quitters)
+        if unnamed > 0:
+            quitters.append(
+                "%d unnamed hand%s" % (unnamed, "s" if unnamed != 1 else "")
+            )
+        lines.append("%s walked off over unpaid wages." % ", ".join(quitters))
     elif summary["quit"]:
         lines.append("%d hand(s) walked off over unpaid wages." % summary["quit"])
     return lines

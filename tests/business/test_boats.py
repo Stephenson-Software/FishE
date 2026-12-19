@@ -1,5 +1,7 @@
 from unittest.mock import patch
 
+import pytest
+
 from src.business import boats
 from src.business import business
 from src.npc import villagers
@@ -1371,6 +1373,30 @@ def test_an_unassigned_unnamed_hand_quits_before_anyone_aboard():
     assert player.workers == 1
     assert boat["hands"] == 1
     assert summary["fishCaught"] == business.WORKER_FISH_PER_DAY
+
+
+@pytest.mark.parametrize(
+    "unnamed, expected",
+    [
+        (1, "Marta Kell, 1 unnamed hand walked off over unpaid wages."),
+        (2, "Marta Kell, 2 unnamed hands walked off over unpaid wages."),
+    ],
+)
+def test_describeDay_counts_unnamed_hands_beside_the_names(unnamed, expected):
+    # prepare - a mixed crew on a Trawler and no money for any of them
+    player = Player()
+    boats.addBoat(player, 2)
+    boats.hireWorker(player, "Marta Kell")
+    for _ in range(unnamed):
+        boats.hireWorker(player)
+    player.money = 0
+
+    # call
+    report = boats.describeDay(boats.runDailyProduction(player))
+
+    # check - everyone who left is accounted for
+    assert player.workers == 0
+    assert report == [expected]
 
 
 def test_describeDay_counts_unnamed_hands_who_walk_off():
