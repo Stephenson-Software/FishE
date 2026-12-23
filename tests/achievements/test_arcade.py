@@ -30,12 +30,23 @@ from tests.test_fishE import (
 from tests.location.test_home import createHome
 
 
+class Unlocks(list):
+    """The ids reported to arcade; `earlier` has those a loaded save had already earned."""
+
+    def __init__(self):
+        super().__init__()
+        self.earlier = []
+
+    def __call__(self, achievementId, earlier=False):
+        self.append(achievementId)
+        if earlier:
+            self.earlier.append(achievementId)
+
+
 @pytest.fixture
 def unlocks(monkeypatch):
-    calls = []
-    monkeypatch.setattr(
-        tak.arcade, "unlock", lambda achievementId: calls.append(achievementId)
-    )
+    calls = Unlocks()
+    monkeypatch.setattr(tak.arcade, "unlock", calls)
     return calls
 
 
@@ -156,6 +167,8 @@ def test_loading_a_save_re_asserts_what_it_already_earned(unlocks):
         )
 
     assert unlocks == ["first-catch", "reached-goal"]
+    # credited, but not as reached today
+    assert unlocks.earlier == list(unlocks)
 
 
 def test_a_new_game_reports_nothing(unlocks):

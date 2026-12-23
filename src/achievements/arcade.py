@@ -16,12 +16,16 @@ from achievements.achievements import (
 )
 
 
-def unlock(achievementId):
+def unlock(achievementId, earlier=False):
     """Report one achievement. Never raises."""
     try:
         from tak import arcade
 
-        arcade.unlock(achievementId)
+        if earlier:
+            # credited, but not counted by arcade as reached today
+            arcade.unlock(achievementId, earlier=True)
+        else:
+            arcade.unlock(achievementId)
     except Exception:
         pass
 
@@ -34,11 +38,11 @@ def milestonesEarned(milestones):
             unlock(achievementId)
 
 
-def nameEarned(name):
+def nameEarned(name, earlier=False):
     """Report the arcade id an earned milestone name (or the goal) stands for."""
     achievementId = arcadeIdForName(name)
     if achievementId:
-        unlock(achievementId)
+        unlock(achievementId, earlier)
 
 
 def retired():
@@ -51,4 +55,4 @@ def catchUp(stats):
     For a save that earned milestones before arcade achievements existed, or
     while the player was signed out. Reads stats.earnedMilestones only."""
     for name in list(getattr(stats, "earnedMilestones", []) or []):
-        nameEarned(name)
+        nameEarned(name, earlier=True)
