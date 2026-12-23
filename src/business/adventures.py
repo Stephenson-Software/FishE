@@ -209,6 +209,19 @@ def loseCrew(voyage, name=None):
     return name
 
 
+def loseHand(voyage):
+    """Take a hand off the voyage and return who it was, in words fit for the
+    middle of a sentence - or None only if there was nobody left to lose.
+
+    loseCrew's None also means "a hand with no name", and narration that read
+    it as "nobody" let an unnamed hand vanish without a word (#301)."""
+    before = crewAboard(voyage)
+    name = loseCrew(voyage)
+    if crewAboard(voyage) == before:
+        return None
+    return name or "one of the hands"
+
+
 # --- the event table --------------------------------------------------------
 #
 # Each event names the roles it can fire for, the situation, and the choices.
@@ -299,9 +312,12 @@ def _becalmedWait(voyage):
 
 def _becalmedRow(voyage):
     if random.random() < 0.4:
-        lost = loseCrew(voyage)
+        lost = loseHand(voyage)
         if lost:
-            return "You put the boats out and tow her. %s gives out at the oars." % lost
+            return (
+                "You put the boats out and tow her, and %s gives out at the oars."
+                % lost
+            )
     return "You put the boats out and tow her clear. Brutal work, but you move."
 
 
@@ -348,7 +364,7 @@ def _merchantBoard(voyage):
             )
         )
     taken = damage(voyage, random.randint(12, 28))
-    lost = loseCrew(voyage) if random.random() < 0.3 else None
+    lost = loseHand(voyage) if random.random() < 0.3 else None
     text = "They were ready for you. %d%% damage" % taken
     return text + (
         ", and %s doesn't come back." % lost if lost else ", and you break off."
@@ -386,7 +402,7 @@ def _patrolFight(voyage):
         gain(voyage, money=money)
         return "You take the patrol boat itself. $%d off her, and a story." % money
     taken = damage(voyage, random.randint(20, 40))
-    lost = loseCrew(voyage) if random.random() < 0.45 else None
+    lost = loseHand(voyage) if random.random() < 0.45 else None
     text = "It goes badly. %d%% damage" % taken
     return text + (", and %s is lost over the side." % lost if lost else ".")
 
@@ -627,7 +643,9 @@ def finishVoyage(player, voyage, stats=None):
 
     A voyage that founders still gets the boat home - she is not lost - but
     the hold goes over the side and the hull comes back a wreck. That keeps a
-    bad voyage a setback rather than the end of a save."""
+    bad voyage a setback rather than the end of a save. It costs the same
+    whether the hull gave out or the crew did; "crewGone" says which, so the
+    report doesn't blame a hull that was sound (#276)."""
     boat = voyage["boat"]
     boat["atSea"] = False
 
@@ -635,6 +653,7 @@ def finishVoyage(player, voyage, stats=None):
     summary = {
         "boat": boat["name"],
         "foundered": foundered,
+        "crewGone": foundered and voyage["hull"] > 0 and crewAboard(voyage) <= 0,
         "turnedBack": voyage.get("turnedBack", False),
         "legsSailed": voyage["leg"],
         "legs": voyage["legs"],

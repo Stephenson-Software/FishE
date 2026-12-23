@@ -351,6 +351,71 @@ def test_pressing_on_through_sickness_loses_an_unnamed_hand_without_a_name():
     assert voyage["hands"] == 1
 
 
+def createUnnamedVoyage(hands=2):
+    """A voyage crewed only by a pre-roles save's unnamed hands."""
+    player = Player()
+    player.money = 1000
+    boat = boats.addBoat(player, 2, boats.ROLE_PIRACY, "Mule")
+    player.workers = hands
+    boat["hands"] = hands
+    voyage = adventures.startVoyage(boat, adventures.VOYAGE_PLANS[0], 20)
+    return player, boat, voyage
+
+
+def test_every_handler_that_loses_an_unnamed_hand_says_so():
+    # prepare - each outcome that can cost a hand, with the rolls that cost one
+    for handler, rolls in (
+        (adventures._becalmedRow, [0.0]),
+        (adventures._merchantBoard, [0.99, 0.0]),
+        (adventures._patrolFight, [0.99, 0.0]),
+    ):
+        _, _, voyage = createUnnamedVoyage()
+
+        # call
+        with patch("src.business.adventures.random.random", side_effect=rolls), patch(
+            "src.business.adventures.random.randint", lambda low, high: low
+        ):
+            text = handler(voyage)
+
+        # check - the crew count dropped, so the narration has to say why
+        assert voyage["hands"] == 1, handler.__name__
+        assert "one of the hands" in text, handler.__name__
+
+
+def test_loseHand_names_a_villager_and_reports_nobody_when_empty():
+    # prepare
+    _, _, voyage = createVoyage(crew=["Marta Kell"])
+
+    # call / check - a name when there is one, None only when nobody was lost
+    assert adventures.loseHand(voyage) == "Marta Kell"
+    assert adventures.loseHand(voyage) is None
+
+
+def test_finishVoyage_tells_a_lost_crew_from_a_lost_hull():
+    # prepare - one boat starved of her only hand with a sound hull, one holed
+    # with her crew aboard, and one that lost both
+    starvedPlayer, starvedBoat, starved = createVoyage(crew=["Marta Kell"])
+    adventures.loseCrew(starved)
+    adventures.advanceLeg(starved)
+    holedPlayer, _, holed = createVoyage()
+    adventures.damage(holed, holed["hull"])
+    bothPlayer, _, both = createVoyage(crew=["Marta Kell"])
+    adventures.damage(both, both["hull"])
+    adventures.loseCrew(both)
+
+    # call
+    starvedSummary = adventures.finishVoyage(starvedPlayer, starved)
+    holedSummary = adventures.finishVoyage(holedPlayer, holed)
+    bothSummary = adventures.finishVoyage(bothPlayer, both)
+
+    # check - only the cause differs; the penalty is the same either way
+    assert starvedSummary["foundered"] is True
+    assert starvedSummary["crewGone"] is True
+    assert starvedBoat["damage"] == holedSummary["hullDamage"]
+    assert holedSummary["crewGone"] is False
+    assert bothSummary["crewGone"] is False
+
+
 def test_a_captained_voyage_beats_leaving_her_to_the_crew():
     # prepare - the same boat, one day passive versus one leg captained
     player, boat, voyage = createVoyage(role=boats.ROLE_PIRACY, tier=3, plan=2)

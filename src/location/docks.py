@@ -983,15 +983,27 @@ class Docks:
     def _voyageReport(self, summary):
         """The homecoming, good or bad."""
         if summary["foundered"]:
+            # Losing the crew costs the same as losing the hull, but a sound
+            # hull didn't "give" - say what actually wrecked her (#276).
+            if summary.get("crewGone"):
+                ending = "The last of the crew is gone"
+                homecoming = (
+                    "With nobody to work her, she takes a beating on the rocks "
+                    "before you get her in."
+                )
+            else:
+                ending = "The hull gives at last"
+                homecoming = "You make port on the pumps."
             lines = [
-                "The hull gives at last, %d day%s out of %d."
+                "%s, %d day%s out of %d."
                 % (
+                    ending,
                     summary["legsSailed"],
                     "s" if summary["legsSailed"] != 1 else "",
                     summary["legs"],
                 ),
                 "",
-                "You make port on the pumps.",
+                homecoming,
                 "  Cargo    lost overboard",
             ]
         else:

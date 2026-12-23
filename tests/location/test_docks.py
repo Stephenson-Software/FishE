@@ -2258,6 +2258,27 @@ def test_voyageReport_reads_as_a_disaster_when_she_founders():
     assert "3 days out of 11." in report
 
 
+def test_a_voyage_that_loses_its_whole_crew_is_not_blamed_on_the_hull():
+    # prepare - the real settle-up feeding the real report, with a sound hull
+    # and nobody left aboard (#276)
+    docksInstance, boat = createSailingDocks()
+    voyage = adventures.startVoyage(boat, adventures.VOYAGE_PLANS[0], 0)
+    while adventures.crewAboard(voyage):
+        adventures.loseCrew(voyage)
+    adventures.advanceLeg(voyage)
+
+    # call
+    summary = adventures.finishVoyage(docksInstance.player, voyage)
+    report = docksInstance._voyageReport(summary)
+
+    # check - the crew is the cause, and the repair bill has one on screen
+    assert "The last of the crew is gone, 1 day out of 4." in report
+    assert "beating on the rocks" in report
+    assert "hull gives" not in report
+    assert "on the pumps" not in report
+    assert "lost overboard" in report
+
+
 def test_voyageReport_says_day_for_a_foundering_on_the_first_leg():
     # prepare - the hull went on leg one
     docksInstance, _ = createSailingDocks()
