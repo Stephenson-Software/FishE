@@ -698,7 +698,7 @@ def test_selectSaveFile_new_game_selects_next_slot():
     game.saveFileManager.list_save_files.return_value = []
     game.saveFileManager.get_next_available_slot.return_value = 1
     game.userInterface = MagicMock()
-    game.userInterface.showOptions.return_value = "1"  # "Create New Save (Slot 1)"
+    game.userInterface.showOptions.return_value = "1"  # "Start a new game"
 
     # call
     game._selectSaveFile()
@@ -1310,7 +1310,7 @@ def test_quit_from_the_save_file_menu_ends_the_run_without_exiting():
         config.dataDirectory = data_directory
 
         userInterface = MagicMock()
-        # An empty save directory offers "Create New Save (Slot 1)" then "Quit".
+        # An empty save directory offers "Start a new game" then "Quit".
         userInterface.showOptions.return_value = "2"
         factory = MagicMock()
         factory.create_user_interface.return_value = userInterface

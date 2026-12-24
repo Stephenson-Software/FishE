@@ -206,6 +206,7 @@ class FishE:
             self.saveFileManager,
             "FishE - Save File Manager",
             describeSlot,
+            welcome="FishE",
         )
         if chosen is None:
             self.running = False

@@ -341,12 +341,12 @@ def test_a_game_played_in_the_browser_saves_into_browser_storage(fakeJs):
         previousSaveDirectory = os.environ.get("FISHE_SAVE_DIR")
         os.environ["FISHE_SAVE_DIR"] = saveDirectory
         try:
-            # "Create New Save (Slot 1)" is the only option on a fresh install.
+            # "Start a new game" is the only option on a fresh install.
             fakeJs.writePlayerInput("1")
             game = FishE(interfaceType=UIType.PYODIDE)
 
             menu = json.loads(fakeJs.posted[0])["screen"]
-            assert menu["descriptor"] == "FishE - Save File Manager"
+            assert menu["descriptor"] == "FishE"
 
             game.player.money = 4321
             game.save()
@@ -374,7 +374,7 @@ def test_quitting_ends_the_page_instead_of_raising(fakeJs):
         previousSaveDirectory = os.environ.get("FISHE_SAVE_DIR")
         os.environ["FISHE_SAVE_DIR"] = saveDirectory
         try:
-            # A fresh save directory offers "Create New Save (Slot 1)" then "Quit".
+            # A fresh save directory offers "Start a new game" then "Quit".
             fakeJs.writePlayerInput("2")
             with open(entryPoint) as entryPointFile:
                 exec(compile(entryPointFile.read(), entryPoint, "exec"), {})

@@ -168,7 +168,7 @@ Sell your catch at the shop. The shop has a limited amount of money each day tha
 FishE supports multiple save files, allowing you to maintain different game progressions simultaneously. When you start the game, you'll see a save file manager that displays:
 
 - **Existing Saves**: each save slot is listed with a snapshot of its progress (Day, Money, and Fish count) — or, if the slot is damaged, with the fact that it can't be loaded (see below)
-- **Create New Save**: Start a fresh game in a new save slot
+- **Start a new game**: What a first visit offers. Once you have a save this becomes **Create New Save**, which starts a fresh game in a new save slot
 - **Delete Save**: Remove unwanted save files
 - **Load**: Pick any existing save slot to continue your adventure
 
